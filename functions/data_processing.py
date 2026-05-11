@@ -116,12 +116,12 @@ def import_data(data_file, mocap_file, calib_file, time_offset = None, experimen
 
    
     ## Interpolate the Mocap data to match the LH data.
-    mocap_np = {'time': mocap_data['time_s'].to_numpy(),
-                'x':    mocap_data['x'].to_numpy(),
-                'y':    mocap_data['y'].to_numpy(),
-                'z':    mocap_data['z'].to_numpy()}
+    mocap_np = {'time': mocap_data['time_s'].to_numpy(copy=True),
+                'x':    mocap_data['x'].to_numpy(copy=True),
+                'y':    mocap_data['y'].to_numpy(copy=True),
+                'z':    mocap_data['z'].to_numpy(copy=True)}
     
-    lh_time = lh_data['time_s'].to_numpy()
+    lh_time = lh_data['time_s'].to_numpy(copy=True)
 
     # Offset the camera timestamp to get rid of the communication delay.
     mocap_np['time'] += time_offset # seconds
@@ -190,21 +190,22 @@ def LH2_count_to_pixels(count_1, count_2, mode):
     count_2 - int - polinomial count of the second sweep of the lighthouse
     mode - int [0,1] - mode of the LH2, let's you know which polynomials are used for the LSFR. and at which speed the LH2 is rotating.
     """
+    # Rotational periods of the Lighthouse sweeps for mode 1 and mode 2 respectively
     periods = [959000, 957000]
 
-    # Translate points into position from each camera
-    a1 = (count_1*8/periods[mode])*2*np.pi  # Convert counts to angles traveled in the weird 40deg planes, in radians
+    # Convert counts to angles traveled in the weird 40deg planes, (in radians)
+    a1 = (count_1*8/periods[mode])*2*np.pi  
     a2 = (count_2*8/periods[mode])*2*np.pi   
 
-    # Transfor sweep angles to azimuth and elevation coordinates
+    # Transfor sweep angles to azimuth and elevation angles
     azimuth   = (a1+a2)/2 
-    elevation = np.pi/2 - np.arctan2(np.sin(a2/2-a1/2-60*np.pi/180),np.tan(np.pi/6)) 
+    # elevation = np.pi/2 - np.arctan2(np.sin(abs(a2/2-a1/2)-60*np.pi/180),np.tan(np.pi/6)) # I'm not actually sure if this equation is correct. and I don't use it, it's there for reference.
 
     # Project the angles into the z=1 image plane
     pts_lighthouse = np.zeros((len(count_1),2))
     for i in range(pts_lighthouse.shape[0]):
-        pts_lighthouse[i,0] = -np.tan(azimuth[i])
-        pts_lighthouse[i,1] = -np.sin(abs(a2[i]/2-a1[i]/2)-60*np.pi/180)/np.tan(np.pi/6) * 1/np.cos(azimuth[i])
+        pts_lighthouse[i,0] = -np.tan(azimuth[i]) # X-axis pixel.
+        pts_lighthouse[i,1] = -np.sin(abs(a2[i]/2-a1[i]/2)-60*np.pi/180)/np.tan(np.pi/6) * 1/np.cos(azimuth[i]) # Y-axis Pixel (This equation I'm 100% sure it works)
 
     # Return the projected points
     return pts_lighthouse

@@ -63,7 +63,7 @@ for experiment_number in experiment_indices:
         pts_lighthouse_B = LH2_count_to_pixels(df['LHB_count_1'].values, df['LHB_count_2'].values, 1)
 
         # Plot the LH view for debbuging
-        # plot_projected_LH_views(pts_lighthouse_A, pts_lighthouse_B)
+        plot_projected_LH_views(pts_lighthouse_A, pts_lighthouse_B)
 
         # Add the LH2 projected matrix into the dataframe that holds the info about what point is where in real life.
         df['LHA_proj_x'] = pts_lighthouse_A[:,0]
